@@ -29,7 +29,7 @@ if (process.env.FIREBASE_SERVICE_ACCOUNT) {
   console.warn("FIREBASE_SERVICE_ACCOUNT is not set. Notifications disabled.");
 }
 
-// 2. Initialize Razorpay safely (won't crash if keys aren't added yet)
+// 2. Initialize Razorpay safely
 let razorpay = null;
 if (process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET) {
   razorpay = new Razorpay({
@@ -50,7 +50,7 @@ app.get("/", (req, res) => {
   });
 });
 
-// Create Razorpay order
+// Create Razorpay order and return public keyId for Checkout
 app.post("/create-order", async (req, res) => {
   try {
     if (!razorpay) {
@@ -68,7 +68,12 @@ app.post("/create-order", async (req, res) => {
       receipt: `slot_${slotId || Date.now()}`,
     });
 
-    return res.json(order);
+    return res.json({
+      orderId: order.id,
+      amount: order.amount,
+      currency: order.currency,
+      keyId: process.env.RAZORPAY_KEY_ID,
+    });
   } catch (err) {
     console.error("Create order error:", err);
     return res.status(500).json({ error: "Failed to create Razorpay order." });
